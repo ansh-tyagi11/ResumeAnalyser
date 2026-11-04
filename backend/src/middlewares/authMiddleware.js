@@ -3,7 +3,6 @@ import User from "../models/user.model.js";
 
 const authMiddleware = async (req, res, next) => {
     const token = req.cookies?.token;
-    console.log(token)
 
     if (!token) {
         return res.status(401).json({ error: 'Not authenticated' });
@@ -11,7 +10,6 @@ const authMiddleware = async (req, res, next) => {
 
     try {
         const decoded = jwttoken.verify(token);
-        console.log(decoded.id)
         const user = await User.findById(decoded.id).select('_id');
 
         if (!user) {

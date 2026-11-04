@@ -82,7 +82,7 @@ const rateLimiter = (limit, windowMs) => {
 };
 
 app.use('/api/auth', rateLimiter(50, 60 * 1000), authRoutes);
-app.use('/api/resumes', rateLimiter(50, 60 * 1000), resumeRoutes);
+app.use('/api/resumes', rateLimiter(50, 60 * 1000), authMiddleware, resumeRoutes);
 app.use('/api/profile', rateLimiter(50, 60 * 1000), authMiddleware, profileRoutes);
 
 app.listen(port, () => {
