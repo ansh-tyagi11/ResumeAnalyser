@@ -22,6 +22,16 @@ const resumeSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    publicUrl: {
+        type: String,
+        trim: true,
+        default: null,
+    },
+    secureUrl: {
+        type: String,
+        trim: true,
+        default: null,
+    },
     fileType: {
         type: String,
         required: true,

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 const ALLOWED_TYPES = [
@@ -6,6 +6,7 @@ const ALLOWED_TYPES = [
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ];
+const ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx'];
 
 const formatSize = (bytes) =>
     bytes < 1024 * 1024
@@ -15,28 +16,51 @@ const formatSize = (bytes) =>
 const Resumes = () => {
     const { register, handleSubmit, clearErrors, formState: { errors } } = useForm({ mode: 'onChange' });
     const [selectedFile, setSelectedFile] = useState(null);
+    const [uploadError, setUploadError] = useState('');
     const [open, setOpen] = useState(false);
     const fileInputRef = useRef(null);
 
     const resumeField = register('resume', {
         required: 'Resume file is required',
         validate: {
-            fileRule: (files) =>
-                ALLOWED_TYPES.includes(files[0]?.type) || 'Only PDF/DOC/DOCX files are allowed',
+            fileRule: (files) => {
+                const file = files?.[0];
+                const extension = file?.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+                return (file && (ALLOWED_TYPES.includes(file.type) || ALLOWED_EXTENSIONS.includes(extension)))
+                    || 'Only PDF/DOC/DOCX files are allowed';
+            },
             sizeRule: (files) =>
-                files[0]?.size <= 2 * 1024 * 1024 || 'File must be under 2MB',
+                files?.[0]?.size <= 5 * 1024 * 1024 || 'File must be under 5MB',
         },
     });
-
     const closeModal = useCallback(() => {
         if (fileInputRef.current) fileInputRef.current.value = '';
         setSelectedFile(null);
         clearErrors('resume');
     }, [clearErrors]);
 
-    const onSubmit = (data) => {
+    const onSubmit = async (data) => {
         const resumeFile = data.resume[0];
-        console.log('Uploaded file:', resumeFile);
+        const formData = new FormData();
+        formData.append('resume', resumeFile);
+        console.log('Resume form data:', [...formData.entries()]);
+
+        try {
+            setUploadError('');
+            const response = await fetch('http://localhost:3000/api/resumes/upload', {
+                method: 'POST',
+                credentials: 'include',
+                body: formData,
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                setUploadError(result.details?.map((item) => item.message).join(', ') || result.error || 'Upload failed');
+                return;
+            }
+        } catch {
+            setUploadError('Could not reach the server. Please try again.');
+            return;
+        }
         closeModal();
     };
 
@@ -126,6 +150,8 @@ const Resumes = () => {
                                         </div>
                                     </div>
 
+                                    {uploadError && <p role="alert" className="mt-3 text-sm text-red-600">{uploadError}</p>}
+
                                     {errors.resume && (
                                         <p className="mt-3 text-sm text-red-600" role="alert">
                                             {errors.resume.message}
@@ -169,7 +195,7 @@ const Resumes = () => {
                     </div>
                 </section>
 
-                <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <div className='p-6 rounded-xl bg-white shadow-sm flex flex-col justify-between'>
                         <div className='flex flex-col gap-4 pb-6'>
                             <div className='flex justify-between pl-[0.01px]'>

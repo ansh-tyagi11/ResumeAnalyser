@@ -1,22 +1,34 @@
 import mongoose from 'mongoose';
-import { resumeSchema } from '../validations/resume.validation.js';
+import { resumeMetadataSchema } from '../validations/resume.validation.js';
 import { uploadResume, deleteResume } from '../services/resume.services.js';
 import Resume from '../models/resume.model.js';
 
 export const uploadResumeController = async (req, res, next) => {
     try {
-        const userId = req.user.id;
-
-        const validateResume = resumeSchema.safeParse({ userId, ...req.body });
-        if (!validateResume.success) {
-            return res.status(400).json({ error: "Validation error" });
+        if (!req.file) {
+            return res.status(400).json({ error: "Choose a resume file to upload" });
         }
 
-        const { title, originalFileName, fileUrl, fileType, fileSize, score, lastAnalyzed } = validateResume.data;
+        const userId = req.user.id;
+        const originalFileName = req.file.originalname;
+        
+        const metadata = resumeMetadataSchema.safeParse({
+            userId,
+            title: originalFileName.replace(/\.[^.]+$/, ''),
+            originalFileName,
+            fileType: originalFileName.split('.').pop().toLowerCase(),
+            fileSize: req.file.size,
+        });
+        
+        if (!metadata.success) {
+            return res.status(400).json({
+                error: "Resume details are invalid",
+                details: metadata.error.issues.map(({ path, message }) => ({ field: path.join('.'), message })),
+            });
+        }
 
-        const resume = await uploadResume({ userId, title, originalFileName, fileUrl, fileType, fileSize, score, lastAnalyzed });
-
-        return res.status(201).json({ message: "Resume uploaded successfully", resumeId: resume.id });
+        const resume = await uploadResume({ ...metadata.data, buffer: req.file.buffer });
+        return res.status(201).json({ message: "Resume uploaded successfully", resume });
 
     } catch (error) {
         next(error);
@@ -56,7 +68,7 @@ export const getResumesByIdController = async (req, res, next) => {
 export const deleteResumeController = async (req, res, next) => {
     try {
         const userId = req.user.id;
-        
+
         const resumeId = req.params.id;
 
         if (typeof resumeId !== 'string' || !mongoose.isObjectIdOrHexString(resumeId)) {
