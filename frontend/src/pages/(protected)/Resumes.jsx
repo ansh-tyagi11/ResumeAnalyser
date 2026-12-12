@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import useResume from '../../hooks/userResume';
 
 const ALLOWED_TYPES = [
     'application/pdf',
@@ -17,8 +18,16 @@ const Resumes = () => {
     const { register, handleSubmit, clearErrors, formState: { errors } } = useForm({ mode: 'onChange' });
     const [selectedFile, setSelectedFile] = useState(null);
     const [uploadError, setUploadError] = useState('');
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(null);
     const fileInputRef = useRef(null);
+    const { data, isPending, isError, isUpdating, isUpdateError, isSucess, updateResumes } = useResume();
+    const { resumes } = data ?? {};
+
+    useEffect(() => {
+        if (isError) {
+            console.error('Error fetching resumes:', isError);
+        }
+    }, [isError]);
 
     const resumeField = register('resume', {
         required: 'Resume file is required',
@@ -43,7 +52,6 @@ const Resumes = () => {
         const resumeFile = data.resume[0];
         const formData = new FormData();
         formData.append('resume', resumeFile);
-        console.log('Resume form data:', [...formData.entries()]);
 
         try {
             setUploadError('');
@@ -70,6 +78,34 @@ const Resumes = () => {
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [selectedFile, closeModal]);
+
+    const deleteResume = (_id) => {
+        updateResumes(_id);
+    }
+
+    if (isPending) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <span className="material-symbols-outlined animate-spin text-[48px] text-[#4752C3]">autorenew</span>
+            </div>
+        );
+    }
+
+    if (isError) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <p className="text-[18px] text-[#BA1A1A]">Error fetching resumes. Please try again later.</p>
+            </div>
+        );
+    }
+
+    if (!data || !data.resumes || data.resumes.length === 0) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <p className="text-[18px] text-[#454653]">No resumes found. Please upload a resume to get started.</p>
+            </div>
+        );
+    }
 
     return (
         <main className="box-border min-h-screen w-full min-w-0 overflow-x-hidden bg-radial from-[#FAF8FF] to-[#E1E0FF]/30 px-4 pb-4 pt-[calc(10vh+1.5rem)] pl-[calc(4rem+1rem)] sm:px-8 sm:pb-8 sm:pl-[calc(4rem+2rem)] lg:pl-[calc(20vw+4rem)] lg:pr-16">
@@ -195,146 +231,67 @@ const Resumes = () => {
                     </div>
                 </section>
 
-                <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <div className='p-6 rounded-xl bg-white shadow-sm flex flex-col justify-between'>
-                        <div className='flex flex-col gap-4 pb-6'>
-                            <div className='flex justify-between pl-[0.01px]'>
-                                <span className='flex items-center justify-center bg-[#E1E0FF] shadow-sm rounded-xl text-[#4752C3] h-12 w-12'>
-                                    <span className="material-symbols-outlined">description</span>
-                                </span>
-                                <span className='relative flex gap-2'>
-                                    <span className='flex items-center justify-center bg-[#E1E0FF]/50 rounded-full h-6.5 gap-1.5 px-2 py-4'>
-                                        <span className='w-2 h-2 bg-[#4752C3] rounded-full' />
-                                        <span className='font-semibold text-[13px] leading-4.5 tracking-[0.26px] text-[#2D37AA]'>85/100</span>
-                                    </span>
-                                    <button
-                                        onClick={() => setOpen(prev => !prev)}
-                                        className='h-8 w-8 text-[#767684] hover:bg-[#E1E0FF]/50 rounded-lg hover:cursor-pointer'>
-                                        <span className="material-symbols-outlined">more_vert</span>
-                                    </button>
-                                    {open && (<button className='absolute hover:cursor-pointer border border-white rounded-xl shadow-sm top-[60%] w-full flex items-center gap-2 py-2 px-4 bg-white text-[#BA1A1A] text-[13px] leading-4.5 font-semibold tracking-[0.26px]  transition-colors text-left'>
-                                        <span>
-                                            <span className="material-symbols-outlined text-[18px]">delete</span>
-                                        </span>
-                                        <span>Delete</span>
-                                    </button>)}
-                                </span>
-                            </div>
-                            <div className='font-semibold text-[18px] leading-6.5 text-[#1A1B20]'>Software_Engineer_2024.pdf</div>
-                            <div className='flex flex-col gap-1.5'>
-                                <div className='flex items-center gap-2'>
-                                    <span className='flex items-center justify-center w-[13.5px] h-2.75 text-[#767684]'>
-                                        <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'OPSZ' 18" }}>calendar_today</span>
-                                    </span>
-                                    <span className='h-5 text-[14px] leading-5 tracking-[0.14px] text-[#454653]'>Uploaded Sep 28, 2023 </span>
-                                </div>
-                                <div className='flex items-center gap-2'>
-                                    <span className='flex items-center justify-center w-[13.5px] h-2.75 text-[#767684]'>
-                                        <span className="material-symbols-outlined text-[18px]">history</span>
-                                    </span>
-                                    <span className='h-5 text-[14px] leading-5 tracking-[0.14px] text-[#454653]'>Last analyzed Oct 12, 2023</span>
-                                </div>
-
-                            </div>
+                {resumes.length > 0 ? (
+                    <section className="flex flex-col gap-4 pb-6">
+                        <div className='flex items-center justify-between'>
+                            <h2 className='text-[18px] font-semibold leading-6.5 text-[#1A1B20]'>Uploaded Resumes</h2>
+                            <span className='text-[14px] leading-5 text-[#454653]'>{resumes.length} Resumes</span>
                         </div>
-                        <div className='flex pt-4 gap-2 justify-between'>
-                            <button className='px-2 py-2.5 rounded-lg h-10 bg-[#4752C3] shadow-sm text-white'>View Analysis</button>
-                            <button className='px-2 py-2.5 rounded-lg h-10 bg-[#F4F3FA] shadow-sm text-[#1A1B20]'>Analyse Again</button>
-                        </div>
-                    </div>
-                    <div className='p-6 rounded-xl bg-white shadow-sm flex flex-col justify-between'>
-                        <div className='flex flex-col gap-4 pb-6'>
-                            <div className='flex justify-between pl-[0.01px]'>
-                                <span className='flex items-center justify-center bg-[#E1E0FF] shadow-sm rounded-xl text-[#4752C3] h-12 w-12'>
-                                    <span className="material-symbols-outlined">description</span>
-                                </span>
-                                <span className='relative flex gap-2'>
-                                    <span className='flex items-center justify-center bg-[#E1E0FF]/50 rounded-full h-6.5 gap-1.5 px-2 py-4'>
-                                        <span className='w-2 h-2 bg-[#4752C3] rounded-full' />
-                                        <span className='font-semibold text-[13px] leading-4.5 tracking-[0.26px] text-[#2D37AA]'>85/100</span>
-                                    </span>
-                                    <button
-                                        onClick={() => setOpen(prev => !prev)}
-                                        className='h-8 w-8 text-[#767684] hover:bg-[#E1E0FF]/50 rounded-lg hover:cursor-pointer'>
-                                        <span className="material-symbols-outlined">more_vert</span>
-                                    </button>
-                                    {open && (<button className='absolute hover:cursor-pointer border border-white rounded-xl shadow-sm top-[60%] w-full flex items-center gap-2 py-2 px-4 bg-white text-[#BA1A1A] text-[13px] leading-4.5 font-semibold tracking-[0.26px]  transition-colors text-left'>
-                                        <span>
-                                            <span className="material-symbols-outlined text-[18px]">delete</span>
-                                        </span>
-                                        <span>Delete</span>
-                                    </button>)}
-                                </span>
-                            </div>
-                            <div className='font-semibold text-[18px] leading-6.5 text-[#1A1B20]'>Product_Lead_Resume.pdf</div>
-                            <div className='flex flex-col gap-1.5'>
-                                <div className='flex items-center gap-2'>
-                                    <span className='flex items-center justify-center w-[13.5px] h-2.75 text-[#767684]'>
-                                        <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-                                    </span>
-                                    <span className='h-5 text-[14px] leading-5 tracking-[0.14px] text-[#454653]'>Uploaded Sep 28, 2023</span>
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            {resumes.map((resumeItem) => (
+                                <div key={resumeItem._id || resumeItem.id || resumeItem.originalFileName} className='p-6 rounded-xl bg-white shadow-sm flex flex-col justify-between'>
+                                    <div className='flex flex-col gap-4 pb-6'>
+                                        <div className='flex justify-between pl-[0.01px]'>
+                                            <span className='flex items-center justify-center bg-[#E1E0FF] shadow-sm rounded-xl text-[#4752C3] h-12 w-12'>
+                                                <span className="material-symbols-outlined">description</span>
+                                            </span>
+                                            <span className='relative flex gap-2'>
+                                                <span className='flex items-center justify-center bg-[#E1E0FF]/50 rounded-full h-6.5 gap-1.5 px-2 py-4'>
+                                                    <span className='w-2 h-2 bg-[#4752C3] rounded-full' />
+                                                    <span className='font-semibold text-[13px] leading-4.5 tracking-[0.26px] text-[#2D37AA]'>85/100</span>
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const resumeId = resumeItem._id || resumeItem.id || resumeItem.originalFileName;
+                                                        setOpen(prev => prev === resumeId ? null : resumeId);
+                                                    }}
+                                                    className='h-8 w-8 text-[#767684] hover:bg-[#E1E0FF]/50 rounded-lg hover:cursor-pointer'>
+                                                    <span className="material-symbols-outlined">more_vert</span>
+                                                </button>
+                                                {open === (resumeItem._id || resumeItem.id || resumeItem.originalFileName) && (<button onClick={() => deleteResume(resumeItem._id || resumeItem.id)} type="button" className='absolute hover:cursor-pointer border border-white rounded-xl shadow-sm top-[60%] w-full flex items-center gap-2 py-2 px-4 bg-white text-[#BA1A1A] text-[13px] leading-4.5 font-semibold tracking-[0.26px] transition-colors text-left'>
+                                                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                                                    <span>Delete</span>
+                                                </button>)}
+                                            </span>
+                                        </div>
+                                        <div className='font-semibold text-[18px] leading-6.5 text-[#1A1B20] break-words'>
+                                            {resumeItem.originalFileName || 'Untitled resume'}
+                                        </div>
+                                        <div className='flex flex-col gap-1.5'>
+                                            <div className='flex items-center gap-2'>
+                                                <span className='material-symbols-outlined text-[18px] text-[#767684]'>calendar_today</span>
+                                                <span className='text-[14px] leading-5 tracking-[0.14px] text-[#454653]'>Uploaded {resumeItem.createdAt ? new Date(resumeItem.createdAt).toLocaleDateString() : '—'}</span>
+                                            </div>
+                                            <div className='flex items-center gap-2'>
+                                                <span className='material-symbols-outlined text-[18px] text-[#767684]'>history</span>
+                                                <span className='text-[14px] leading-5 tracking-[0.14px] text-[#454653]'>Last analyzed {resumeItem.updatedAt ? new Date(resumeItem.updatedAt).toLocaleDateString() : '—'}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className='flex pt-4 gap-2 justify-between'>
+                                        <button type="button" className='px-2 py-2.5 rounded-lg h-10 bg-[#4752C3] shadow-sm text-white'>View Analysis</button>
+                                        <button type="button" className='px-2 py-2.5 rounded-lg h-10 bg-[#F4F3FA] shadow-sm text-[#1A1B20]'>Analyse Again</button>
+                                    </div>
                                 </div>
-                                <div className='flex items-center gap-2'>
-                                    <span className='flex items-center justify-center w-[13.5px] h-2.75 text-[#767684]'>
-                                        <span className="material-symbols-outlined text-[18px]">history</span>
-                                    </span>
-                                    <span className='h-5 text-[14px] leading-5 tracking-[0.14px] text-[#454653]'>Last analyzed Oct 12, 2023</span>
-                                </div>
-
-                            </div>
+                            ))}
                         </div>
-                        <div className='flex pt-4 gap-2 justify-between'>
-                            <button className='px-2 py-2.5 rounded-lg h-10 bg-[#4752C3] shadow-sm text-white'>View Analysis</button>
-                            <button className='px-2 py-2.5 rounded-lg h-10 bg-[#F4F3FA] shadow-sm text-[#1A1B20]'>Analyse Again</button>
-                        </div>
-                    </div>
-                    <div className='p-6 rounded-xl bg-white shadow-sm flex flex-col justify-between'>
-                        <div className='flex flex-col gap-4 pb-6'>
-                            <div className='flex justify-between pl-[0.01px]'>
-                                <span className='flex items-center justify-center bg-[#E1E0FF] shadow-sm rounded-xl text-[#4752C3] h-12 w-12'>
-                                    <span className="material-symbols-outlined">description</span>
-                                </span>
-                                <span className='relative flex gap-2'>
-                                    <span className='flex items-center justify-center bg-[#E1E0FF]/50 rounded-full h-6.5 gap-1.5 px-2 py-4'>
-                                        <span className='w-2 h-2 bg-[#4752C3] rounded-full' />
-                                        <span className='font-semibold text-[13px] leading-4.5 tracking-[0.26px] text-[#2D37AA]'>85/100</span>
-                                    </span>
-                                    <button
-                                        onClick={() => setOpen(prev => !prev)}
-                                        className='h-8 w-8 text-[#767684] hover:bg-[#E1E0FF]/50 rounded-lg hover:cursor-pointer'>
-                                        <span className="material-symbols-outlined">more_vert</span>
-                                    </button>
-                                    {open && (<button className='absolute hover:cursor-pointer border border-white rounded-xl shadow-sm top-[60%] w-full flex items-center gap-2 py-2 px-4 bg-white text-[#BA1A1A] text-[13px] leading-4.5 font-semibold tracking-[0.26px]  transition-colors text-left'>
-                                        <span>
-                                            <span className="material-symbols-outlined text-[18px]">delete</span>
-                                        </span>
-                                        <span>Delete</span>
-                                    </button>)}
-                                </span>
-                            </div>
-                            <div className='font-semibold text-[18px] leading-6.5 text-[#1A1B20]'>Tech_Resume_Final.pdf</div>
-                            <div className='flex flex-col gap-1.5'>
-                                <div className='flex items-center gap-2'>
-                                    <span className='flex items-center justify-center w-[13.5px] h-2.75 text-[#767684]'>
-                                        <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-                                    </span>
-                                    <span className='h-5 text-[14px] leading-5 tracking-[0.14px] text-[#454653]'>Uploaded Sep 28, 2023</span>
-                                </div>
-                                <div className='flex items-center gap-2'>
-                                    <span className='flex items-center justify-center w-[13.5px] h-2.75 text-[#767684]'>
-                                        <span className="material-symbols-outlined text-[18px]">history</span>
-                                    </span>
-                                    <span className='h-5 text-[14px] leading-5 tracking-[0.14px] text-[#454653]'>Last analyzed Oct 12, 2023</span>
-                                </div>
-
-                            </div>
-                        </div>
-                        <div className='flex pt-4 gap-2 justify-between'>
-                            <button className='px-2 py-2.5 rounded-lg h-10 bg-[#4752C3] shadow-sm text-white'>View Analysis</button>
-                            <button className='px-2 py-2.5 rounded-lg h-10 bg-[#F4F3FA] shadow-sm text-[#1A1B20]'>Analyse Again</button>
-                        </div>
-                    </div>
-                </section>
+                    </section>
+                ) : (
+                    <section className="flex items-center justify-center min-h-[50vh]">
+                        <p className="text-[18px] text-[#454653]">No resumes found. Please upload a resume to get started.</p>
+                    </section>
+                )}
             </div>
         </main>
     );

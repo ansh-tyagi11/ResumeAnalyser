@@ -11,7 +11,7 @@ export const uploadResumeController = async (req, res, next) => {
 
         const userId = req.user.id;
         const originalFileName = req.file.originalname;
-        
+
         const metadata = resumeMetadataSchema.safeParse({
             userId,
             title: originalFileName.replace(/\.[^.]+$/, ''),
@@ -19,7 +19,7 @@ export const uploadResumeController = async (req, res, next) => {
             fileType: originalFileName.split('.').pop().toLowerCase(),
             fileSize: req.file.size,
         });
-        
+
         if (!metadata.success) {
             return res.status(400).json({
                 error: "Resume details are invalid",

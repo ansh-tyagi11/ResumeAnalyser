@@ -7,7 +7,7 @@ cloudinary.config({
     api_secret: process.env.CLOUDINARY_SECRET,
 });
 
-export default function uploadToCloudinary(buffer) {
+export function uploadToCloudinary(buffer) {
     console.log("uploadToCloudinary called");
 
     return new Promise((resolve, reject) => {
@@ -34,4 +34,18 @@ export default function uploadToCloudinary(buffer) {
 
         stream.end(buffer);
     });
+}
+
+export async function deleteFromCloudinary(public_id) {
+    return new Promise((resolve, reject) => {
+        cloudinary.uploader.destroy(
+            public_id,
+            {
+                resource_type: "raw",
+            }, (error, result) => {
+                if (error) reject(error);
+                resolve(result);
+            }
+        );
+    })
 }

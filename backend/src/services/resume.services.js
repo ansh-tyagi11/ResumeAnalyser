@@ -1,5 +1,5 @@
 import Resume from "../models/resume.model.js";
-import uploadToCloudinary from "../utils/cloudinary.js";
+import { uploadToCloudinary, deleteFromCloudinary } from "../utils/cloudinary.js";
 import { resumeSchema } from "../validations/resume.validation.js";
 
 export const uploadResume = async ({
@@ -35,6 +35,20 @@ export const uploadResume = async ({
 };
 
 export const deleteResume = async (id, userId) => {
+    const resume = await Resume.findOne({ _id: id, userId });
+
+    if (!resume) {
+        return { success: false, message: "Resume not found" };
+    }
+
+    const cloud = await deleteFromCloudinary(resume.publicUrl);
+    if (cloud.result !== "ok" && cloud.result !== "not found") {
+        return {
+            success: false,
+            message: "Failed to delete PDF from Cloudinary",
+        };
+    }
+
     const result = await Resume.deleteOne({ _id: id, userId });
 
     if (result.deletedCount === 0) {

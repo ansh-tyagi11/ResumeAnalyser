@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import useResume from '../../hooks/userResume';
 
 const matchedSkills = ['React', 'TypeScript', 'Node.js', 'REST APIs', 'Git', 'Agile'];
 const missingSkills = ['Kubernetes', 'Terraform', 'GraphQL', 'AWS Lambda'];
@@ -38,13 +39,12 @@ const recommendations = [
     },
 ];
 
-const defaultJD = `We are looking for a Full-Stack Software Engineer proficient in React, Node.js, TypeScript, and cloud technologies. The ideal candidate will design and maintain robust REST APIs, architect scalable frontend micro-frontends, and drive test automation in an Agile sprint cadence. 
-
-You should be confident working with Git workflows, Docker deployments, and container orchestration using Kubernetes. Experience with GraphQL schemas and infrastructure management tools such as Terraform or AWS Lambda is highly desirable to accelerate our serverless microservices transformation.`;
-
 const JobMatch = () => {
-    const [jobDescription, setJobDescription] = useState(defaultJD);
+    const [jobDescription, setJobDescription] = useState('');
+    const [selectedResumeId, setSelectedResumeId] = useState('');
     const [loading, setLoading] = useState(false);
+    const { data, isPending, isError } = useResume();
+    const { resumes = [] } = data ?? {};
 
     const wordCount = jobDescription.trim() ? jobDescription.trim().split(/\s+/).length : 0;
 
@@ -79,10 +79,16 @@ const JobMatch = () => {
                                         <span className='font-semibold leading-6.5 text-[#1A1B20] text-[18px]'>Select Resume</span>
                                     </label>
                                     <div className='h-12 pl-4 pr-10 rounded-lg bg-white shadow-sm'>
-                                        <select className='w-full h-full outline-none bg-transparent' name="resume" id="resume" defaultValue="1">
-                                            <option value="1">Software_Engineer_Resume_v2.pdf (Updated 3d ago)</option>
-                                            <option value="2">Senior_FullStack_2024_Master.pdf</option>
-                                            <option value="3">Staff_Engineer_Resume_Final.pdf</option>
+                                        <select
+                                            className='w-full h-full outline-none bg-transparent'
+                                            name="resume"
+                                            value={selectedResumeId}
+                                            onChange={(e) => setSelectedResumeId(e.target.value)}
+                                        >
+                                            <option value="" disabled>Select a resume</option>
+                                            {resumes.length > 0 ? resumes.map((resumeItem) => (
+                                                <option key={resumeItem._id} value={resumeItem._id}>{resumeItem.originalFileName}</option>
+                                            )) : (<option value="" disabled>Please upload some resumes.</option>)}
                                         </select>
                                     </div>
                                 </div>
@@ -111,12 +117,14 @@ const JobMatch = () => {
                                     rows={7}
                                     value={jobDescription}
                                     onChange={(e) => setJobDescription(e.target.value)}
+                                    placeholder='Enter your Job Description'
                                     className='w-full p-4 bg-white rounded-xl shadow-sm text-[16px] leading-6 text-[#1A1B20] outline-none focus:ring-2 focus:ring-[#4752C3] resize-y custom-scrollbar'
                                 />
                             </div>
 
                             <div className='flex flex-col sm:flex-row items-center justify-end gap-4 pt-1'>
                                 <button
+                                    onClick={() => triggerAnalysis}
                                     type="submit"
                                     className='w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#7C87FB] text-[#040F90] font-semibold text-[15px] px-8 py-3.5 rounded-lg shadow-sm hover:bg-[#6063EE] hover:text-[#FFFBFF] transition-all active:scale-[0.98]'
                                 >
