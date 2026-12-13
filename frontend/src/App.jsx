@@ -69,6 +69,7 @@ function App() {
             <Route path="/my-resumes" element={<Resumes />} />
             <Route path="/history" element={<History />} />
             <Route path="/resume-analysis" element={<ResumeAnalysis />} />
+            <Route path="/resume-analysis/:resumeId" element={<ResumeAnalysis />} />
             <Route path="/job-match" element={<JobMatch />} />
           </Route>
         </Routes>

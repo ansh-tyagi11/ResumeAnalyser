@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router';
 import useResume from '../../hooks/userResume';
 
 const ALLOWED_TYPES = [
@@ -280,8 +281,8 @@ const Resumes = () => {
                                         </div>
                                     </div>
                                     <div className='flex pt-4 gap-2 justify-between'>
-                                        <button type="button" className='px-2 py-2.5 rounded-lg h-10 bg-[#4752C3] shadow-sm text-white'>View Analysis</button>
-                                        <button type="button" className='px-2 py-2.5 rounded-lg h-10 bg-[#F4F3FA] shadow-sm text-[#1A1B20]'>Analyse Again</button>
+                                        <Link to={`/resume-analysis/${resumeItem._id || resumeItem.id}`} className='inline-flex items-center justify-center px-2 py-2.5 rounded-lg h-10 bg-[#4752C3] shadow-sm text-white'>View Analysis</Link>
+                                        <Link to={`/resume-analysis/${resumeItem._id || resumeItem.id}`} className='inline-flex items-center justify-center px-2 py-2.5 rounded-lg h-10 bg-[#F4F3FA] shadow-sm text-[#1A1B20]'>Analyse Again</Link>
                                     </div>
                                 </div>
                             ))}

@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { resumeMetadataSchema } from '../validations/resume.validation.js';
 import { uploadResume, deleteResume } from '../services/resume.services.js';
 import Resume from '../models/resume.model.js';
+import Analysis from '../models/analysis.model.js';
 
 export const uploadResumeController = async (req, res, next) => {
     try {
@@ -64,6 +65,29 @@ export const getResumesByIdController = async (req, res, next) => {
         next(error);
     }
 }
+
+export const getResumeAnalysisController = async (req, res, next) => {
+    try {
+        const userId = req.user.id;
+        const resumeId = req.params.id;
+
+        if (!mongoose.isObjectIdOrHexString(resumeId)) {
+            return res.status(400).json({ error: 'A valid resumeId is required' });
+        }
+
+        const resume = await Resume.findOne({ _id: resumeId, userId }).select('_id').lean();
+        if (!resume) return res.status(404).json({ error: 'Resume not found' });
+
+        const analysis = await Analysis.findOne({ resumeId, userId })
+            .sort({ createdAt: -1 })
+            .lean();
+
+        if (!analysis) return res.status(404).json({ error: 'No analysis found for this resume' });
+        return res.status(200).json({ analysis, message: 'Resume analysis fetched successfully' });
+    } catch (error) {
+        next(error);
+    }
+};
 
 export const deleteResumeController = async (req, res, next) => {
     try {

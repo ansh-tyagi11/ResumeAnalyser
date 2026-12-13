@@ -1,5 +1,5 @@
 import express from 'express';
-import { uploadResumeController, getResumesController, getResumesByIdController, deleteResumeController } from '../controllers/resume.controller.js'
+import { uploadResumeController, getResumesController, getResumesByIdController, getResumeAnalysisController, deleteResumeController } from '../controllers/resume.controller.js'
 import { upload } from '../middlewares/multer.js';
 
 const resumeRoutes = express.Router();
@@ -7,6 +7,7 @@ const resumeRoutes = express.Router();
 resumeRoutes.post('/upload', upload.single("resume"), uploadResumeController);
 resumeRoutes.get('/getResume', getResumesController);
 resumeRoutes.get('/getResumesById/:id', getResumesByIdController);
+resumeRoutes.get('/:id/analysis', getResumeAnalysisController);
 resumeRoutes.delete('/deleteResume/:id', deleteResumeController);
 
 export default resumeRoutes;
