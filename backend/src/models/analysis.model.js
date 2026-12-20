@@ -17,7 +17,7 @@ const analysisSchema = new mongoose.Schema({
         default: "pending",
         required: true
     },
-    overAllScore: {
+    overallScore: {
         type: Number,
         min: 0,
         max: 100,
@@ -61,7 +61,7 @@ const analysisSchema = new mongoose.Schema({
         type: [String],
         default: []
     },
-    suggestion: [
+    suggestions: [
         {
             category: {
                 type: String,
@@ -82,6 +82,10 @@ const analysisSchema = new mongoose.Schema({
         },
     ],
     modelName: {
+        type: String,
+        default: null,
+    },
+    promptVersion: {
         type: String,
         default: null,
     },

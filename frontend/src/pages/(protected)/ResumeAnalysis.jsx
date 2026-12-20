@@ -58,11 +58,11 @@ const ResumeAnalysis = () => {
         setError('');
         setAnalysis(null);
         try {
-            const response = await fetch('http://localhost:3000/api/analysis/analyze', {
+            const response = await fetch(`http://localhost:3000/api/resumes/analyze/${resumeId}`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ resumeId }),
+                body: JSON.stringify({}),
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || result.message || 'Resume analysis could not be completed.');

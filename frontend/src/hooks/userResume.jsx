@@ -1,51 +1,73 @@
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 
 export default function useResume() {
-    const QueryKey = "resume";
+    const queryKey = ["resume"];
     const queryClient = useQueryClient();
 
     const fetchResume = async () => {
         const response = await fetch("http://localhost:3000/api/resumes/getResume", {
-            credentials: 'include',
-        })
+            credentials: "include",
+        });
+
         if (!response.ok) {
-            throw new Error("Failed to fetch resume");
+            throw new Error("Failed to fetch resumes");
         }
+
         return response.json();
-    }
+    };
 
     const {
         data,
         isPending,
         isError,
+        refetch,
     } = useQuery({
-        queryKey: [QueryKey],
+        queryKey,
         queryFn: fetchResume,
-    })
+    });
 
-
-
-    const updateResumes = async (_id) => {
+    const deleteResume = async (_id) => {
         const response = await fetch(`http://localhost:3000/api/resumes/deleteResume/${_id}`, {
             method: "DELETE",
-            credentials: 'include'
-        })
-    }
+            credentials: "include",
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to delete resume");
+        }
+
+        return response.json();
+    };
 
     const {
         mutate,
         isPending: isUpdating,
         isError: isUpdateError,
-        isSucess,
+        isSuccess: isUpdateSuccess,
     } = useMutation({
-        mutationFn: updateResumes,
+        mutationFn: deleteResume,
 
         onSuccess: () => {
             queryClient.invalidateQueries({
-                queryKey: [QueryKey]
-            })
-        }
+                queryKey,
+            });
+        },
     });
 
-    return { data, isPending, isError, isUpdating, isUpdateError, isSucess, updateResumes: mutate };
+    const refreshResumes = () => {
+        return queryClient.invalidateQueries({
+            queryKey,
+        });
+    };
+
+    return {
+        data,
+        isPending,
+        isError,
+        refreshResumes,
+        isUpdating,
+        isUpdateError,
+        isUpdateSuccess,
+        updateResumes: mutate,
+    };
 }

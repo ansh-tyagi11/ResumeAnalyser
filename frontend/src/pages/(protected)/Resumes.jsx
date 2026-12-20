@@ -21,7 +21,14 @@ const Resumes = () => {
     const [uploadError, setUploadError] = useState('');
     const [open, setOpen] = useState(null);
     const fileInputRef = useRef(null);
-    const { data, isPending, isError, isUpdating, isUpdateError, isSucess, updateResumes } = useResume();
+    const [isUploading, setIsUploading] = useState(false);
+    const {
+        data,
+        isPending,
+        refreshResumes,
+        isError,
+        updateResumes
+    } = useResume();
     const { resumes } = data ?? {};
 
     useEffect(() => {
@@ -43,34 +50,48 @@ const Resumes = () => {
                 files?.[0]?.size <= 5 * 1024 * 1024 || 'File must be under 5MB',
         },
     });
+
     const closeModal = useCallback(() => {
-        if (fileInputRef.current) fileInputRef.current.value = '';
         setSelectedFile(null);
+        setUploadError('');
         clearErrors('resume');
+
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
     }, [clearErrors]);
 
     const onSubmit = async (data) => {
         const resumeFile = data.resume[0];
         const formData = new FormData();
+
         formData.append('resume', resumeFile);
 
         try {
+            setIsUploading(true);
             setUploadError('');
+
             const response = await fetch('http://localhost:3000/api/resumes/upload', {
                 method: 'POST',
                 credentials: 'include',
                 body: formData,
             });
-            const result = await response.json();
+
+            const result = await response.json().catch(() => ({}));
+
             if (!response.ok) {
-                setUploadError(result.details?.map((item) => item.message).join(', ') || result.error || 'Upload failed');
+                setUploadError(result.error || 'Upload failed');
                 return;
             }
-        } catch {
+
+            closeModal();
+
+            await refreshResumes();
+        } catch (error) {
             setUploadError('Could not reach the server. Please try again.');
-            return;
+        } finally {
+            setIsUploading(false);
         }
-        closeModal();
     };
 
     useEffect(() => {
@@ -124,7 +145,7 @@ const Resumes = () => {
                     <form onSubmit={handleSubmit(onSubmit)}>
                         <button
                             type="button"
-                            onClick={() => fileInputRef.current.click()}
+                            onClick={() => fileInputRef.current?.click()}
                             className="flex cursor-pointer gap-2 rounded-xl bg-[#7C87FB] p-3 text-white"
                         >
                             <span className="material-symbols-outlined">add</span>
@@ -160,16 +181,20 @@ const Resumes = () => {
                                     onClick={(e) => e.stopPropagation()}
                                 >
                                     <div className="flex items-start justify-between gap-4">
-                                        <h2 id="upload-title" className="text-[20px] font-semibold leading-7 text-[#1A1B20]">
+                                        <h2
+                                            id="upload-title"
+                                            className="text-[20px] font-semibold leading-7 text-[#1A1B20]"
+                                        >
                                             Upload resume
                                         </h2>
+
                                         <button
                                             type="button"
                                             onClick={closeModal}
                                             aria-label="Close"
                                             className="cursor-pointer rounded-lg p-1 text-[#454653] hover:bg-[#EFEDF4]"
                                         >
-                                            <span aria-hidden="true" className="material-symbols-outlined">close</span>
+                                            <span className="material-symbols-outlined">close</span>
                                         </button>
                                     </div>
 
@@ -205,10 +230,15 @@ const Resumes = () => {
                                         </button>
                                         <button
                                             type="submit"
-                                            disabled={!!errors.resume}
-                                            className="h-10 cursor-pointer rounded-lg bg-[#7C87FB] px-6 text-[15px] font-medium text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                                            disabled={isUploading || !!errors.resume}
+                                            className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#7C87FB] px-6 text-[15px] font-medium text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                                         >
-                                            Save
+                                            {isUploading && (
+                                                <span className="material-symbols-outlined animate-spin text-[18px]">
+                                                    autorenew
+                                                </span>
+                                            )}
+                                            {isUploading ? 'Uploading...' : 'Save'}
                                         </button>
                                     </div>
                                 </div>
@@ -281,8 +311,8 @@ const Resumes = () => {
                                         </div>
                                     </div>
                                     <div className='flex pt-4 gap-2 justify-between'>
-                                        <Link to={`/resume-analysis/${resumeItem._id || resumeItem.id}`} className='inline-flex items-center justify-center px-2 py-2.5 rounded-lg h-10 bg-[#4752C3] shadow-sm text-white'>View Analysis</Link>
-                                        <Link to={`/resume-analysis/${resumeItem._id || resumeItem.id}`} className='inline-flex items-center justify-center px-2 py-2.5 rounded-lg h-10 bg-[#F4F3FA] shadow-sm text-[#1A1B20]'>Analyse Again</Link>
+                                        <Link to={`/resume-analysis?id=${resumeItem._id || resumeItem.id}`} className='inline-flex items-center justify-center px-2 py-2.5 rounded-lg h-10 bg-[#4752C3] shadow-sm text-white'>View Analysis</Link>
+                                        <Link to={`/resume-analysis?id=${resumeItem._id || resumeItem.id}`} className='inline-flex items-center justify-center px-2 py-2.5 rounded-lg h-10 bg-[#F4F3FA] shadow-sm text-[#1A1B20]'>Analyse Again</Link>
                                     </div>
                                 </div>
                             ))}
