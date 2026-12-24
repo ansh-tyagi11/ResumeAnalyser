@@ -22,20 +22,33 @@ const Resumes = () => {
     const [open, setOpen] = useState(null);
     const fileInputRef = useRef(null);
     const [isUploading, setIsUploading] = useState(false);
+    const [search, setSearch] = useState('');
+    const [filterResult, setFilterResult] = useState([]);
     const {
         data,
         isPending,
         refreshResumes,
         isError,
-        updateResumes
+        updateResumes,
     } = useResume();
-    const { resumes } = data ?? {};
+    const resumes = Array.isArray(data?.resumes) ? data.resumes : [];
 
     useEffect(() => {
         if (isError) {
             console.error('Error fetching resumes:', isError);
         }
     }, [isError]);
+
+    useEffect(() => {
+        if (!search.trim()) {
+            setFilterResult([]);
+            return;
+        }
+        const timer = setTimeout(() => {
+            searchElement(search);
+        }, 1000)
+        return () => clearTimeout(timer);
+    }, [search])
 
     const resumeField = register('resume', {
         required: 'Resume file is required',
@@ -127,6 +140,23 @@ const Resumes = () => {
                 <p className="text-[18px] text-[#454653]">No resumes found. Please upload a resume to get started.</p>
             </div>
         );
+    }
+
+    const searchElement = (search) => {
+        const filterdSearch = resumes.filter((resume) =>
+            resume?.originalFileName.toLowerCase().includes(search.toLowerCase())
+        ).map((resume) => ({
+            id: resume._id,
+            name: resume?.originalFileName
+        }))
+        setFilterResult(filterdSearch);
+    }
+
+    const scrollIntoView = (id) => {
+        setFilterResult([]);
+        setTimeout(() => {
+            document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100)
     }
 
     return (
@@ -247,20 +277,33 @@ const Resumes = () => {
                     </form>
                 </section>
 
-                <section className='pb-6'>
-                    <div className='flex items-center gap-2 px-2 py-2 rounded-xl shadow-sm bg-white'>
-                        <div className="w-10 h-10 flex items-center justify-center text-outline">
-                            <span className="material-symbols-outlined text-[22px] text-[#767684]">search</span>
+                <div className="relative z-2 pb-6">
+                    <section>
+                        <div className='flex items-center gap-2 px-2 py-2 rounded-xl shadow-sm bg-white'>
+                            <div className="w-10 h-10 flex items-center justify-center text-outline">
+                                <span className="material-symbols-outlined text-[22px] text-[#767684]">search</span>
+                            </div>
+                            <input
+                                type="search"
+                                name="search"
+                                id="search"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder='Search Resumes...'
+                                className='focus:outline-none w-full px-1 pt-px pb-0.5 placeholder:text-[#767684] placeholder:text-[16px] '
+                            />
                         </div>
-                        <input
-                            type="search"
-                            name="search"
-                            id="search"
-                            placeholder='Search Resumes...'
-                            className='focus:outline-none w-full px-1 pt-px pb-0.5 placeholder:text-[#767684] placeholder:text-[16px] '
-                        />
-                    </div>
-                </section>
+                    </section>
+                    {filterResult?.length > 0 && (
+                        <div className="absolute left-0 right-0 top-full z-30 max-h-60 overflow-y-auto rounded-xl bg-white py-1 shadow-lg ring-1 ring-black/10">
+                            {filterResult.map((resume) => (
+                                <div key={resume?.id} onClick={() => scrollIntoView(resume?.id)} className="px-4 py-3 text-sm text-[#1A1B20] hover:bg-[#F4F3FA]">
+                                    <span>{resume.name}</span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
 
                 {resumes.length > 0 ? (
                     <section className="flex flex-col gap-4 pb-6">
@@ -270,7 +313,7 @@ const Resumes = () => {
                         </div>
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                             {resumes.map((resumeItem) => (
-                                <div key={resumeItem._id || resumeItem.id || resumeItem.originalFileName} className='p-6 rounded-xl bg-white shadow-sm flex flex-col justify-between'>
+                                <div key={resumeItem._id || resumeItem.id || resumeItem.originalFileName} id={resumeItem._id || resumeItem.id} className='p-6 rounded-xl bg-white shadow-sm flex flex-col justify-between'>
                                     <div className='flex flex-col gap-4 pb-6'>
                                         <div className='flex justify-between pl-[0.01px]'>
                                             <span className='flex items-center justify-center bg-[#E1E0FF] shadow-sm rounded-xl text-[#4752C3] h-12 w-12'>

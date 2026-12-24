@@ -97,7 +97,10 @@ const ResumeAnalysis = () => {
 
                 {requestedId ? <section className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
                     <span className="material-symbols-outlined rounded-lg bg-[#EEF0FF] p-2 text-[#4752c3]">description</span>
-                    <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-[#777888]">Selected resume</p><p className="truncate text-sm font-semibold text-[#202238]">{selectedResume?.originalFileName || selectedResume?.title || 'Loading resume…'}</p></div>
+                    <div className="min-w-0">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#777888]">Selected resume</p>
+                        <p className="truncate text-sm font-semibold text-[#202238]">{selectedResume?.originalFileName || selectedResume?.title || 'Loading resume…'}</p>
+                    </div>
                 </section> : <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
                     <label htmlFor="resume-select" className="mb-2 block text-sm font-semibold text-[#202238]">Choose a resume</label>
                     {isPending ? <p className="text-sm text-[#5E6070]">Loading your resumes…</p> : isError ? <p role="alert" className="text-sm text-rose-700">Could not load your resumes. Refresh the page and try again.</p> : resumes.length ? (
@@ -124,8 +127,12 @@ const ResumeAnalysis = () => {
                     <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
                         <div className="flex flex-col justify-center gap-3 rounded-2xl bg-white p-6 shadow-sm sm:p-8">
                             <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#4752c3]">Overall score</p>
-                            <div className="flex items-baseline gap-1"><span className="text-5xl font-bold tracking-tight text-[#131B2E]">{score ?? '—'}</span><span className="text-lg font-semibold text-[#777888]">/100</span></div>
-                            <p className="max-w-2xl text-sm leading-6 text-[#555768]">{analysis.summary || 'Your analysis is ready. Review each category and use the recommendations below to strengthen your resume.'}</p>
+                            <div className="flex items-baseline gap-1">
+                                <span className="text-5xl font-bold tracking-tight text-[#131B2E]">{score ?? '—'}</span>
+                                <span className="text-lg font-semibold text-[#777888]">/100</span>
+                            </div>
+                            <p className="max-w-2xl text-sm leading-6 text-[#555768]">
+                                {analysis.summary || 'Your analysis is ready. Review each category and use the recommendations below to strengthen your resume.'}</p>
                             {analysis.status && <span className="w-fit rounded-full bg-[#EEF0FF] px-3 py-1 text-xs font-semibold capitalize text-[#3943A5]">{analysis.status}</span>}
                         </div>
                         <div className="rounded-2xl bg-white p-6 shadow-sm">

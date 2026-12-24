@@ -8,6 +8,7 @@ import authRoutes from './src/routes/auth.routes.js';
 import resumeRoutes from './src/routes/resume.routes.js';
 import profileRoutes from './src/routes/profile.routes.js';
 import authMiddleware from './src/middlewares/authMiddleware.js';
+import historyRoutes from './src/routes/history.routes.js';
 
 dotenv.config();
 
@@ -84,6 +85,7 @@ const rateLimiter = (limit, windowMs) => {
 app.use('/api/auth', rateLimiter(50, 60 * 1000), authRoutes);
 app.use('/api/resumes', rateLimiter(50, 60 * 1000), authMiddleware, resumeRoutes);
 app.use('/api/profile', rateLimiter(50, 60 * 1000), authMiddleware, profileRoutes);
+app.use('/api/history', rateLimiter(50, 60 * 1000), authMiddleware, historyRoutes);
 
 app.listen(port, () => {
     console.log(`Example app listening on port ${port}`)

@@ -4,7 +4,23 @@ import { uploadResume, deleteResume } from '../services/resume.services.js';
 import { analyzeResume as requestResumeAnalysis, matchJob } from '../services/llmService.js';
 import Resume from '../models/resume.model.js';
 import Analysis from '../models/analysis.model.js';
+import JobMatch from '../models/jobmatch.model.js';
 import extractPdfText from '../utils/pdfparser.js';
+import History from '../models/history.model.js';
+
+const markHistoryFailed = async (history, userId, resumeId) => {
+    if (!history?._id) return;
+
+    await History.updateOne(
+        { _id: history._id, userId, resumeId },
+        {
+            $set: {
+                status: 'Failed',
+                analysisDate: new Date(),
+            },
+        },
+    );
+};
 
 export const uploadResumeController = async (req, res, next) => {
     try {
@@ -114,6 +130,8 @@ export const deleteResumeController = async (req, res, next) => {
 }
 
 export const analysisResumeController = async (req, res, next) => {
+    let history;
+
     try {
         const userId = req.user.id;
         const resumeId = req.params.id;
@@ -128,6 +146,14 @@ export const analysisResumeController = async (req, res, next) => {
             return res.status(415).json({ error: 'Resume analysis currently supports PDF files only.' });
         }
 
+        history = await History.create({
+            userId,
+            resumeId,
+            resumeName: resume.title,
+            status: 'Processing',
+            analysisType: "Resume Analysis",
+        });
+
         const resumeSource = resume.secureUrl || resume.fileUrl;
         let resumeText;
         try {
@@ -140,6 +166,7 @@ export const analysisResumeController = async (req, res, next) => {
             resumeText = await extractPdfText(resumeSource);
         }
         if (!resumeText?.trim()) {
+            await markHistoryFailed(history, userId, resumeId);
             return res.status(422).json({ error: 'We could not extract readable text from this PDF. Try uploading a text based PDF.' });
         }
 
@@ -159,18 +186,30 @@ export const analysisResumeController = async (req, res, next) => {
             $set: { score: analysis.overallScore, lastAnalyzed: analysis.completedAt },
         });
 
+        await History.updateOne({ _id: history._id, userId, resumeId }, {
+            $set: { score: analysis.overallScore, status: 'Completed', analysisDate: analysis.completedAt },
+        });
+
         return res.status(201).json({ analysis, message: 'Resume analysis completed successfully' });
     } catch (error) {
+        await markHistoryFailed(history, req.user?.id, req.params?.id).catch(() => { });
         next(error);
     }
 }
 
 export const jobMatchController = async (req, res, next) => {
+    let history;
+
     try {
         const userId = req.user.id;
-        const { resumeId, jobDescription } = req.body;
+        const { resumeId } = req.body;
+        const jobDescription = typeof req.body?.jobDescription === 'string'
+            ? req.body.jobDescription.trim()
+            : '';
 
-        jobDescription.trim();
+        if (!jobDescription) {
+            return res.status(400).json({ error: 'A job description is required' });
+        }
 
         if (!mongoose.isObjectIdOrHexString(resumeId)) {
             return res.status(400).json({ error: 'A valid resumeId is required' })
@@ -182,18 +221,60 @@ export const jobMatchController = async (req, res, next) => {
             return res.status(400).json({ error: 'We could not extract readable text from this PDF. Try uploading a text based PDF.' });
         }
 
+        history = await History.create({
+            userId,
+            resumeId,
+            resumeName: resume.title,
+            analysisType: "Job Match",
+            status: "Processing"
+        });
+
         const resumeText = await extractPdfText(resume.secureUrl || resume.fileUrl);
-        // console.log(resumeText);
         if (!resumeText?.trim()) {
+            await markHistoryFailed(history, userId, resumeId);
             return res.status(422).json({ error: 'We could not extract readable text from this PDF. Try uploading a text based PDF.' });
         }
         const matchResult = await matchJob({ resumeText, jobDescription });
-        const response = matchResult?.response ?? matchResult;
+        const update = matchResult?.update;
+        if (!update) {
+            throw new Error('Job match service returned no analysis update');
+        }
 
-        console.log(matchResult);
+        const jobMatch = await JobMatch.create({
+            userId,
+            resumeId,
+            job: {
+                title: update["job.title"] || "",
+                company: update["job.company"] || "",
+                location: update["job.location"] || "",
+                jobType: update["job.jobType"] || "other",
+                description: jobDescription,
+            },
+            status: update.status || "completed",
+            overallScore: update.overallScore,
+            dimensions: update.dimensions,
+            matchedSkills: update.matchedSkills,
+            missingSkills: update.missingSkills,
+            matchedRequirements: update.matchedRequirements,
+            missingRequirements: update.missingRequirements,
+            summary: update.summary,
+            recommendations: update.recommendations,
+            modelName: update.modelName,
+            completedAt: update.completedAt,
+        });
 
-        return res.status(200).json({ response });
+        await History.updateOne({ _id: history._id, userId, resumeId }, {
+            $set: {
+                jobMatchId: jobMatch._id,
+                score: update.overallScore ?? 0,
+                status: 'Completed',
+                analysisDate: update.completedAt || new Date(),
+            },
+        });
+
+        return res.status(200).json({ response: update });
     } catch (error) {
+        await markHistoryFailed(history, req.user?.id, req.body?.resumeId).catch(() => { });
         next(error);
     }
 }
