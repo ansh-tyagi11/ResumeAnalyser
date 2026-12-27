@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import useResume from '../../hooks/userResume';
+import { readServerResponse, showError, showSuccess } from '../../utils/notifications';
+import { useQueryClient } from '@tanstack/react-query';
 
 const JobMatch = () => {
     const [jobDescription, setJobDescription] = useState('');
@@ -8,7 +10,12 @@ const JobMatch = () => {
     const [analysis, setAnalysis] = useState(null);
     const [error, setError] = useState('');
     const { data, isPending, isError } = useResume();
+    const queryClient = useQueryClient();
     const { resumes = [] } = data ?? {};
+
+    useEffect(() => {
+        if (isError) showError('Could not load your resumes.', 'Resume loading failed');
+    }, [isError]);
 
     const wordCount = jobDescription.trim() ? jobDescription.trim().split(/\s+/).length : 0;
 
@@ -30,17 +37,19 @@ const JobMatch = () => {
                 body: JSON.stringify({ resumeId: selectedResumeId, jobDescription }),
             });
 
-            const payload = await res.json();
-            if (!res.ok) throw new Error(payload?.message || 'Unable to analyze the job match.');
+            const payload = await readServerResponse(res, 'Unable to analyze the job match.');
 
             const update = payload?.response?.update ?? payload?.update ?? payload?.response ?? payload;
             setAnalysis(update);
+            showSuccess(payload.message || 'Your job match analysis is ready.', 'Job match complete');
+            queryClient.invalidateQueries({ queryKey: ['history'] });
 
             setTimeout(() => {
                 document.getElementById('results-container')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 100);
         } catch (err) {
             setError(err.message || 'Unable to analyze the job match.');
+            showError(err.message, 'Job match failed');
         } finally {
             setLoading(false);
         }

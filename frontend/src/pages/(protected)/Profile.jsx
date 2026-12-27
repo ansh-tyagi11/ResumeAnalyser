@@ -1,5 +1,7 @@
 import { useForm } from 'react-hook-form';
 import useProfile from '../../hooks/useProfile';
+import { showError } from '../../utils/notifications';
+import { useEffect } from 'react';
 
 const fieldWrap = 'py-[12.5px] pl-4 flex items-center rounded-lg gap-1.5 shadow-[0px_1px_2px_0px_rgb(0_0_0_/5%)]';
 const labelCls = 'font-semibold text-[13px] leading-4 tracking-[0.2px]';
@@ -16,6 +18,10 @@ const Profile = () => {
         isUpdateError,
         isSuccess,
     } = useProfile();
+
+    useEffect(() => {
+        if (isError) showError('Could not load your profile.', 'Profile unavailable');
+    }, [isError]);
 
     const {
         register,

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { readServerResponse } from '../utils/notifications';
 
 export default function useResumeHistory() {
 
@@ -7,10 +8,7 @@ export default function useResumeHistory() {
             credentials: 'include',
         });
 
-        if (!response.ok) {
-            throw new Error("Failed to fetch History");
-        }
-        return response.json();
+        return readServerResponse(response, "Failed to fetch history.");
     };
 
     const {

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../../context/AuthProvider';
+import { readServerResponse, showError, showSuccess } from '../../utils/notifications';
 
 const fieldBase = 'w-full h-11 rounded-lg border border-[#C6C5D5]/40 bg-[#F2F3FF]/50 px-4 text-[15px] leading-5 outline-none focus:outline-none focus:ring-0 focus:border-[#C6C5D5]/40 placeholder:text-[15px]'
 const labelBase = 'font-semibold text-[14px] leading-5 tracking-[0.2px] text-[#131B2E]'
@@ -12,6 +13,7 @@ const Settings = () => {
         watch,
         getValues,
         reset,
+        setValue,
         formState: { errors, isSubmitting }
     } = useForm();
     const { user, setUser } = useAuth();
@@ -30,8 +32,22 @@ const Settings = () => {
         }
     }, [user, reset]);
 
-    const onSubmit = async (data) => {
-        console.log(data);
+    const onSubmit = async ({ currentPassword, newPassword, confirmNewPassword }) => {
+        try {
+            const response = await fetch('http://localhost:3000/api/auth/change-password', {
+                method: 'PATCH',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ currentPassword, newPassword, confirmNewPassword }),
+            });
+            const result = await readServerResponse(response, 'Unable to update your password.');
+            showSuccess(result.message, 'Password updated');
+            setValue('currentPassword', '');
+            setValue('newPassword', '');
+            setValue('confirmNewPassword', '');
+        } catch (error) {
+            showError(error.message, 'Password update failed');
+        }
     }
 
     const handleEmailUpdate = () => onSubmit({ email: getValues('email') });
@@ -184,9 +200,9 @@ const Settings = () => {
                                 </div>
                             </div>
 
-                            <button type='button' disabled={isSubmitting} onClick={handleSubmit(onSubmit)} className={`flex h-10 w-full items-center justify-center gap-1 rounded-lg border border-[#C6C5D5]/30 bg-[#EAEDFF] px-4 sm:w-fit ${isSubmitting ? "cursor-not-allowed" : "cursor-pointer"}`}>
+                            <button type='button' disabled={isSubmitting} onClick={handleSubmit(onSubmit)} className={`flex h-10 w-full items-center justify-center gap-1 rounded-lg border border-[#C6C5D5]/30 bg-[#EAEDFF] px-4 sm:w-fit ${isSubmitting ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
                                 <span className='material-symbols-outlined text-[#4752C3]'>key</span>
-                                <span className='text-[14px] font-semibold leading-5 text-[#131B2E]'>Update Password</span>
+                                <span className='text-[14px] font-semibold leading-5 text-[#131B2E]'>{isSubmitting ? 'Updating...' : 'Update Password'}</span>
                             </button>
                         </div>
                     </div>

@@ -1,6 +1,6 @@
-import { signUpSchema, loginSchema } from "../validations/auth.validation.js";
+import { signUpSchema, loginSchema, changePasswordSchema } from "../validations/auth.validation.js";
 import { formatValidationErrors } from "../utils/format.js";
-import { createUser, authenticateUser } from "../services/auth.services.js";
+import { createUser, authenticateUser, changeUserPassword } from "../services/auth.services.js";
 import { jwttoken } from "../utils/jwt.js";
 import { cookie } from "../utils/cookies.js";
 
@@ -103,3 +103,28 @@ export const getSession = (req, res) => {
         return res.status(401).json({ error: 'Not authenticated' });
     }
 }
+
+export const changePassword = async (req, res, next) => {
+    const validation = changePasswordSchema.safeParse(req.body);
+    if (!validation.success) {
+        return res.status(400).json({
+            message: formatValidationErrors(validation.error),
+        });
+    }
+
+    try {
+        await changeUserPassword({ userId: req.user.id, ...validation.data });
+        return res.status(200).json({ message: 'Password updated successfully.' });
+    } catch (error) {
+        if (error.message === 'Current password is incorrect') {
+            return res.status(401).json({ message: error.message });
+        }
+        if (error.message === 'New password must be different from your current password') {
+            return res.status(400).json({ message: error.message });
+        }
+        if (error.message === 'User not found') {
+            return res.status(404).json({ message: error.message });
+        }
+        return next(error);
+    }
+};

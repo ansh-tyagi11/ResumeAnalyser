@@ -1,4 +1,5 @@
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
+import { readServerResponse, showError, showSuccess } from '../utils/notifications';
 
 export default function useResume() {
     const queryKey = ["resume"];
@@ -9,11 +10,7 @@ export default function useResume() {
             credentials: "include",
         });
 
-        if (!response.ok) {
-            throw new Error("Failed to fetch resumes");
-        }
-
-        return response.json();
+        return readServerResponse(response, "Failed to fetch resumes.");
     };
 
     const {
@@ -32,11 +29,7 @@ export default function useResume() {
             credentials: "include",
         });
 
-        if (!response.ok) {
-            throw new Error("Failed to delete resume");
-        }
-
-        return response.json();
+        return readServerResponse(response, "Failed to delete resume.");
     };
 
     const {
@@ -47,11 +40,13 @@ export default function useResume() {
     } = useMutation({
         mutationFn: deleteResume,
 
-        onSuccess: () => {
+        onSuccess: (result) => {
+            showSuccess(result.message, 'Resume deleted');
             queryClient.invalidateQueries({
                 queryKey,
             });
         },
+        onError: (error) => showError(error.message, 'Could not delete resume'),
     });
 
     const refreshResumes = () => {

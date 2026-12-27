@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import useResume from '../../hooks/userResume';
+import { readServerResponse, showError, showSuccess } from '../../utils/notifications';
 
 const categories = [
     { key: 'atsCompatibility', title: 'ATS compatibility', icon: 'verified', label: 'Parsing & structure' },
@@ -11,6 +13,7 @@ const categories = [
 
 const ResumeAnalysis = () => {
     const { data, isPending, isError } = useResume();
+    const queryClient = useQueryClient();
     const location = useLocation();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -38,10 +41,13 @@ const ResumeAnalysis = () => {
                 const response = await fetch(`http://localhost:3000/api/resumes/${resumeId}/analysis`, { credentials: 'include' });
                 const result = await response.json().catch(() => ({}));
                 if (response.status === 404) return;
-                if (!response.ok) throw new Error(result.error || 'Could not load the saved analysis.');
+                if (!response.ok) throw new Error(result.message || result.error || 'Could not load the saved analysis.');
                 if (!cancelled) setAnalysis(result.analysis ?? result);
             } catch (err) {
-                if (!cancelled) setError(err.message || 'Could not load the saved analysis.');
+                if (!cancelled) {
+                    setError(err.message || 'Could not load the saved analysis.');
+                    showError(err.message, 'Analysis unavailable');
+                }
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -64,12 +70,15 @@ const ResumeAnalysis = () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({}),
             });
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(result.error || result.message || 'Resume analysis could not be completed.');
+            const result = await readServerResponse(response, 'Resume analysis could not be completed.');
             setAnalysis(result.analysis ?? result);
+            showSuccess(result.message || 'Your resume analysis is ready.', 'Analysis complete');
+            queryClient.invalidateQueries({ queryKey: ['history'] });
+            queryClient.invalidateQueries({ queryKey: ['resume'] });
             navigate(`/resume-analysis/${resumeId}`, { replace: true });
         } catch (err) {
             setError(err.message || 'Could not reach the server. Please try again.');
+            showError(err.message, 'Analysis failed');
         } finally {
             setLoading(false);
         }

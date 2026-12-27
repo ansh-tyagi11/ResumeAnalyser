@@ -1,9 +1,10 @@
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useForm } from "react-hook-form";
 import { useAuth } from '../context/AuthProvider';
+import { readServerResponse, showError, showSuccess } from '../utils/notifications';
 
 const Login = () => {
-    const { setIsAuthenticated } = useAuth();
+    const { setIsAuthenticated, setUser } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
     const {
@@ -22,30 +23,24 @@ const Login = () => {
             return;
         }
 
-        await fetch("http://localhost:3000/api/auth/login", {
+        try {
+        const response = await fetch("http://localhost:3000/api/auth/login", {
             method: "POST",
             credentials: "include",
             headers: {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify(data)
-        }).then(async (response) => {
-            if (!response.ok) {
-                const body = await response.json();
-                throw new Error(body.error || JSON.stringify(body.details) || "Request failed");
-            }
-
-            return response.json();
-        })
-            .then((result) => {
-                console.log("Success:", result);
-                setIsAuthenticated(true);
-                reset();
-                navigate(location.state?.from?.pathname || "/settings", { replace: true });
-            })
-            .catch((error) => {
-                console.error("Error:", error);
-            });
+        });
+        const result = await readServerResponse(response, 'Unable to log in.');
+        setUser(result.user ?? null);
+        setIsAuthenticated(true);
+        showSuccess(result.message, 'Welcome back');
+        reset();
+        navigate(location.state?.from?.pathname || "/dashboard", { replace: true });
+        } catch (error) {
+            showError(error.message, 'Login failed');
+        }
     };
 
     return (

@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import useResumeHistory from '../../hooks/useResumeHistory';
 import { useNavigate } from 'react-router';
+import { showError } from '../../utils/notifications';
 
 const History = () => {
     const navigate = useNavigate();
@@ -10,6 +11,10 @@ const History = () => {
         isHistoryError: error,
     } = useResumeHistory();
     const [search, setSearch] = useState('');
+
+    useEffect(() => {
+        if (error) showError('Could not load your analysis history.', 'History unavailable');
+    }, [error]);
 
     const filteredResumes = useMemo(() => {
         const normalizedSearch = search.trim().toLowerCase();

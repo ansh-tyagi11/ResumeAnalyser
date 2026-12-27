@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { readServerResponse, showError, showSuccess } from '../utils/notifications';
 
 export default function useProfile() {
 
@@ -10,13 +11,7 @@ export default function useProfile() {
             credentials: 'include'
         })
 
-        if (!response.ok) {
-            throw new Error("Failed to fetch profile");
-        }
-
-        const data = await response.json();
-
-        return data;
+        return readServerResponse(response, "Failed to fetch profile.");
     }
 
     const {
@@ -40,9 +35,7 @@ export default function useProfile() {
             body: JSON.stringify(data)
         });
 
-        if (!response.ok) {
-            throw new Error("Failed to update profile");
-        }
+        return readServerResponse(response, "Failed to update profile.");
     }
 
     const {
@@ -53,11 +46,13 @@ export default function useProfile() {
     } = useMutation({
         mutationFn: updateProfile,
 
-        onSuccess: () => {
+        onSuccess: (result) => {
+            showSuccess(result.message || 'Your profile has been updated.', 'Profile saved');
             queryClient.invalidateQueries({
                 queryKey: [QueryKey],
             });
         },
+        onError: (error) => showError(error.message, 'Could not update profile'),
     });
 
     return { profileUser, isPending, isError, updateProfile: mutate, isUpdating, isUpdateError, isSuccess };

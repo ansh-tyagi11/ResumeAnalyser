@@ -47,3 +47,17 @@ export const authenticateUser = async ({ email, password }) => {
 
     return { id: user._id.toString(), name: user.name, email: user.email };
 }
+
+export const changeUserPassword = async ({ userId, currentPassword, newPassword }) => {
+    const user = await User.findById(userId);
+    if (!user) throw new Error('User not found');
+    if (!(await argon2.verify(user.password, currentPassword))) {
+        throw new Error('Current password is incorrect');
+    }
+    if (await argon2.verify(user.password, newPassword)) {
+        throw new Error('New password must be different from your current password');
+    }
+
+    user.password = await hashPassword(newPassword);
+    await user.save();
+};

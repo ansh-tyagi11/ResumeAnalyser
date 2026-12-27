@@ -8,7 +8,7 @@ export const userProfile = async (req, res, next) => {
             return res.status(404).json({ message: "User not found." });
         }
 
-        return res.status(200).json({ user });
+        return res.status(200).json({ user, message: "Profile fetched successfully" });
     } catch (error) {
         return next(error);
     }
@@ -30,7 +30,7 @@ export const userProfileUpdate = async (req, res, next) => {
             return res.status(404).json({ message: "User not found." });
         }
 
-        return res.status(200).json({ user });
+        return res.status(200).json({ user, message: "Profile updated successfully" });
     } catch (error) {
         return next(error);
     }

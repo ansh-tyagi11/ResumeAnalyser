@@ -24,6 +24,7 @@ import UserNavbar from "./components/UserNavbar";
 import { useAuth } from "./context/AuthProvider";
 import ProtectedRoutes from "./components/ProtectedRoutes";
 import GuestRoutes from "./components/GuestRoutes";
+import { Toaster } from 'sileo';
 
 function App() {
   const { pathname } = useLocation();
@@ -47,6 +48,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <>
+        <Toaster position="top-right" />
         {showNavbar && (
           isAuthenticated && !isPublicPage ? <UserNavbar /> : <Navbar />
         )}

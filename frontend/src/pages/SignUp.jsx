@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../context/AuthProvider';
+import { readServerResponse, showError, showSuccess } from '../utils/notifications';
 
 const SignUp = () => {
-    const { setIsAuthenticated } = useAuth();
+    const { setIsAuthenticated, setUser } = useAuth();
     const navigate = useNavigate();
     const {
         register,
@@ -15,7 +16,7 @@ const SignUp = () => {
 
     const password = watch('password');
 
-    const onSubmit = (data) => {
+    const onSubmit = async (data) => {
         const hasEmptyField = Object.values(data).some(
             (value) => value === "" || value === null || value === undefined
         );
@@ -24,31 +25,24 @@ const SignUp = () => {
             return;
         }
 
-        fetch("http://localhost:3000/api/auth/sign-up", {
+        try {
+        const response = await fetch("http://localhost:3000/api/auth/sign-up", {
             method: "POST",
             credentials: "include",
             headers: {
                 "Content-Type": "application/json",
             },
             body: JSON.stringify(data),
-        })
-            .then(async (response) => {
-                if (!response.ok) {
-                    const body = await response.json();
-                    throw new Error(body.error || JSON.stringify(body.details) || "Request failed");
-                }
-
-                return response.json();
-            })
-            .then((result) => {
-                console.log("Success:", result);
-                setIsAuthenticated(true);
-                reset();
-                navigate('/settings', { replace: true });
-            })
-            .catch((error) => {
-                console.error("Error:", error);
-            });
+        });
+        const result = await readServerResponse(response, 'Unable to create your account.');
+        setUser(result.user ?? null);
+        setIsAuthenticated(true);
+        showSuccess(result.message, 'Account created');
+        reset();
+        navigate('/dashboard', { replace: true });
+        } catch (error) {
+            showError(error.message, 'Sign up failed');
+        }
     };
 
     return (

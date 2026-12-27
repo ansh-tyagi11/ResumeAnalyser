@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthProvider';
+import { readServerResponse, showError, showSuccess } from '../utils/notifications';
 
 const mainLinks = [
     { icon: 'grid_view', label: 'Dashboard', path: '/dashboard' },
@@ -52,15 +53,13 @@ const Sidebar = () => {
                 credentials: 'include',
             });
 
-            if (!response.ok) {
-                throw new Error('Logout request failed');
-            }
-
+            const result = await readServerResponse(response, 'Logout request failed.');
             setUser(null);
             setIsAuthenticated(false);
+            showSuccess(result.message, 'Signed out');
             navigate('/');
         } catch (error) {
-            console.error('Unable to log out:', error);
+            showError(error.message, 'Unable to log out');
         }
     }
 

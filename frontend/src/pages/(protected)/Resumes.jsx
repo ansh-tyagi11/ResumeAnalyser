@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import useResume from '../../hooks/userResume';
+import { readServerResponse, showError, showSuccess } from '../../utils/notifications';
 
 const ALLOWED_TYPES = [
     'application/pdf',
@@ -35,7 +36,7 @@ const Resumes = () => {
 
     useEffect(() => {
         if (isError) {
-            console.error('Error fetching resumes:', isError);
+            showError('Could not load your resumes. Please try again.', 'Resume loading failed');
         }
     }, [isError]);
 
@@ -90,18 +91,15 @@ const Resumes = () => {
                 body: formData,
             });
 
-            const result = await response.json().catch(() => ({}));
-
-            if (!response.ok) {
-                setUploadError(result.error || 'Upload failed');
-                return;
-            }
+            const result = await readServerResponse(response, 'Upload failed.');
+            showSuccess(result.message, 'Resume uploaded');
 
             closeModal();
 
             await refreshResumes();
         } catch (error) {
-            setUploadError('Could not reach the server. Please try again.');
+            setUploadError(error.message || 'Could not reach the server. Please try again.');
+            showError(error.message, 'Resume upload failed');
         } finally {
             setIsUploading(false);
         }
@@ -130,14 +128,6 @@ const Resumes = () => {
         return (
             <div className="flex items-center justify-center min-h-screen">
                 <p className="text-[18px] text-[#BA1A1A]">Error fetching resumes. Please try again later.</p>
-            </div>
-        );
-    }
-
-    if (!data || !data.resumes || data.resumes.length === 0) {
-        return (
-            <div className="flex items-center justify-center min-h-screen">
-                <p className="text-[18px] text-[#454653]">No resumes found. Please upload a resume to get started.</p>
             </div>
         );
     }
