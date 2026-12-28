@@ -14,7 +14,7 @@ const allowedExtensions = new Set([".pdf", ".doc", ".docx"]);
 export const upload = multer({
     storage,
     limits: {
-        fileSize: 5 * 1024 * 1024,
+        fileSize: 4 * 1024 * 1024,
     },
     fileFilter: (req, file, cb) => {
         const extension = path.extname(file.originalname).toLowerCase();

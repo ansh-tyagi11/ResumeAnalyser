@@ -1,7 +1,9 @@
 import { PDFParse } from 'pdf-parse';
 
-export default async function extractPdfText(pdfUrl) {
-    const parser = new PDFParse({ url: pdfUrl });
+export default async function extractPdfText(source) {
+    const parser = Buffer.isBuffer(source)
+        ? new PDFParse({ data: source })
+        : new PDFParse({ url: source });
 
     try {
         const result = await parser.getText();

@@ -75,7 +75,7 @@ export const requestPasswordReset = async (email) => {
     user.passwordResetTokenHash = createHash('sha256').update(token).digest('hex');
     user.passwordResetExpiresAt = new Date(Date.now() + 60 * 60 * 1000);
     await user.save();
-    const resetUrl = new URL('/reset-password', process.env.FRONTEND_URL);
+    const resetUrl = new URL('/reset-password', FRONTEND_URL.split(',')[0].trim());
     resetUrl.searchParams.set('token', token);
     const transporter = nodemailer.createTransport({
         host: SMTP_HOST,

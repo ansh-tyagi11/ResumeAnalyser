@@ -62,7 +62,7 @@ const Resumes = () => {
                     || 'Only PDF/DOC/DOCX files are allowed';
             },
             sizeRule: (files) =>
-                files?.[0]?.size <= 5 * 1024 * 1024 || 'File must be under 5MB',
+                files?.[0]?.size <= 4 * 1024 * 1024 || 'File must be under 4MB',
         },
     });
 

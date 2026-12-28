@@ -1,20 +1,20 @@
 import ai from "../config/gemini.js";
 import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const promptDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../prompts');
 
 const readPrompt = (file) =>
     fs.readFileSync(
-        path.join(__dirname, "../prompts", file),
+        path.join(promptDirectory, file),
         "utf-8"
     );
 
-const CORE = readPrompt("core.md");
+const CORE = readPrompt("Core.md");
 
-const ANALYSIS_SYSTEM = `${CORE}\n\n${readPrompt("analysis.md")}`;
-const MATCH_SYSTEM = `${CORE}\n\n${readPrompt("jobMatch.md")}`;
+const ANALYSIS_SYSTEM = `${CORE}\n\n${readPrompt("Analysis.md")}`;
+const MATCH_SYSTEM = `${CORE}\n\n${readPrompt("JobMatch.md")}`;
 
 
 export const PROMPT_VERSION = "v2";
