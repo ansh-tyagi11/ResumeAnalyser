@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthProvider';
 import { readServerResponse, showError, showSuccess } from '../utils/notifications';
+import { API_URL } from '../utils/api';
 
 const mainLinks = [
     { icon: 'grid_view', label: 'Dashboard', path: '/dashboard' },
@@ -48,7 +49,7 @@ const Sidebar = () => {
 
     const logout = async () => {
         try {
-            const response = await fetch('http://localhost:3000/api/auth/logOut', {
+            const response = await fetch(`${API_URL}/api/auth/logOut`, {
                 method: 'POST',
                 credentials: 'include',
             });

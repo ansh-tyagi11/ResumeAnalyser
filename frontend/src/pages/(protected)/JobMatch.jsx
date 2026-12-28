@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import useResume from '../../hooks/userResume';
 import { readServerResponse, showError, showSuccess } from '../../utils/notifications';
+import { API_URL } from '../../utils/api';
 import { useQueryClient } from '@tanstack/react-query';
 
 const JobMatch = () => {
@@ -30,7 +31,7 @@ const JobMatch = () => {
 
         setLoading(true);
         try {
-            const res = await fetch('http://localhost:3000/api/resumes/jobMatch', {
+            const res = await fetch(`${API_URL}/api/resumes/jobMatch`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },

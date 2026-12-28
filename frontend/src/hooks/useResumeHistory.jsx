@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { readServerResponse } from '../utils/notifications';
+import { API_URL } from '../utils/api';
 
 export default function useResumeHistory() {
 
     const fetchHistory = async () => {
-        const response = await fetch('http://localhost:3000/api/history/history', {
+        const response = await fetch(`${API_URL}/api/history/history`, {
             credentials: 'include',
         });
 

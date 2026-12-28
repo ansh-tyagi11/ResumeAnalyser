@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useForm } from "react-hook-form";
 import { useAuth } from '../context/AuthProvider';
 import { readServerResponse, showError, showSuccess } from '../utils/notifications';
+import { API_URL } from '../utils/api';
 
 const Login = () => {
     const { setIsAuthenticated, setUser } = useAuth();
@@ -24,7 +25,7 @@ const Login = () => {
         }
 
         try {
-        const response = await fetch("http://localhost:3000/api/auth/login", {
+        const response = await fetch(`${API_URL}/api/auth/login`, {
             method: "POST",
             credentials: "include",
             headers: {

@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import useResume from '../../hooks/userResume';
 import { readServerResponse, showError, showSuccess } from '../../utils/notifications';
+import { API_URL } from '../../utils/api';
 
 const ALLOWED_TYPES = [
     'application/pdf',
@@ -85,7 +86,7 @@ const Resumes = () => {
             setIsUploading(true);
             setUploadError('');
 
-            const response = await fetch('http://localhost:3000/api/resumes/upload', {
+            const response = await fetch(`${API_URL}/api/resumes/upload`, {
                 method: 'POST',
                 credentials: 'include',
                 body: formData,

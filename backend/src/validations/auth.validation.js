@@ -15,7 +15,9 @@ export const loginSchema = z.object({
     password: z.string().min(8).max(12).trim(),
 })
 
-const securePassword = z.string()
+export const emailSchema = z.object({ email: z.string().email().max(255).trim().toLowerCase() });
+
+export const securePassword = z.string()
     .min(8, 'Password must be at least 8 characters.')
     .max(12, 'Password max is 12 characters.')
     .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_+-])[A-Za-z\d@$!%*?&#^()_+-]{8,12}$/, 'Password must contain uppercase and lowercase letters, a number, and a symbol, with no spaces.');
@@ -30,4 +32,13 @@ export const changePasswordSchema = z.object({
 }).refine((data) => data.newPassword !== data.currentPassword, {
     message: "New password must be different from your current password.",
     path: ['newPassword'],
+});
+
+export const resetPasswordSchema = z.object({
+    token: z.string().min(32).max(256),
+    password: securePassword,
+    confirmPassword: z.string().min(1),
+}).refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match.',
+    path: ['confirmPassword'],
 });

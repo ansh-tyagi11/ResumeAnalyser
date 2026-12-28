@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { API_URL } from '../utils/api';
 
 const AuthContext = createContext(null);
 
@@ -9,7 +10,7 @@ export function AuthProvider({ children }) {
 
     const checkAuth = useCallback(async () => {
         try {
-            const response = await fetch("http://localhost:3000/api/auth/me", {
+            const response = await fetch(`${API_URL}/api/auth/me`, {
                 credentials: "include",
             });
             const data = await response.json();

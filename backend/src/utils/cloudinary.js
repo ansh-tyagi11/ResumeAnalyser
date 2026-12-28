@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '../config/loadEnv.js';
 import { v2 as cloudinary } from 'cloudinary';
 
 cloudinary.config({

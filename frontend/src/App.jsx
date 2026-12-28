@@ -38,7 +38,7 @@ function App() {
     }
   }));
 
-  const isAuthPage = ["/login", "/signup", "/forgot-password"].includes(pathname);
+  const isAuthPage = ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname);
   const isPublicPage = pathname === "/" || pathname === "/about";
 
   const showNavbar = !isAuthPage;
@@ -62,6 +62,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ForgotPassword />} />
           </Route>
 
           <Route element={<ProtectedRoutes />}>

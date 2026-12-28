@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import useResume from '../../hooks/userResume';
 import { readServerResponse, showError, showSuccess } from '../../utils/notifications';
+import { API_URL } from '../../utils/api';
 
 const categories = [
     { key: 'atsCompatibility', title: 'ATS compatibility', icon: 'verified', label: 'Parsing & structure' },
@@ -38,7 +39,7 @@ const ResumeAnalysis = () => {
             setAnalysis(null);
             setError('');
             try {
-                const response = await fetch(`http://localhost:3000/api/resumes/${resumeId}/analysis`, { credentials: 'include' });
+                const response = await fetch(`${API_URL}/api/resumes/${resumeId}/analysis`, { credentials: 'include' });
                 const result = await response.json().catch(() => ({}));
                 if (response.status === 404) return;
                 if (!response.ok) throw new Error(result.message || result.error || 'Could not load the saved analysis.');
@@ -64,7 +65,7 @@ const ResumeAnalysis = () => {
         setError('');
         setAnalysis(null);
         try {
-            const response = await fetch(`http://localhost:3000/api/resumes/analyze/${resumeId}`, {
+            const response = await fetch(`${API_URL}/api/resumes/analyze/${resumeId}`, {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },

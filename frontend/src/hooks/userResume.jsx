@@ -1,12 +1,13 @@
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { readServerResponse, showError, showSuccess } from '../utils/notifications';
+import { API_URL } from '../utils/api';
 
 export default function useResume() {
     const queryKey = ["resume"];
     const queryClient = useQueryClient();
 
     const fetchResume = async () => {
-        const response = await fetch("http://localhost:3000/api/resumes/getResume", {
+        const response = await fetch(`${API_URL}/api/resumes/getResume`, {
             credentials: "include",
         });
 
@@ -24,7 +25,7 @@ export default function useResume() {
     });
 
     const deleteResume = async (_id) => {
-        const response = await fetch(`http://localhost:3000/api/resumes/deleteResume/${_id}`, {
+        const response = await fetch(`${API_URL}/api/resumes/deleteResume/${_id}`, {
             method: "DELETE",
             credentials: "include",
         });

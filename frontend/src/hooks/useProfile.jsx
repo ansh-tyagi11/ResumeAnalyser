@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { readServerResponse, showError, showSuccess } from '../utils/notifications';
+import { API_URL } from '../utils/api';
 
 export default function useProfile() {
 
@@ -7,7 +8,7 @@ export default function useProfile() {
     const queryClient = useQueryClient();
 
     const fetchProfile = async () => {
-        const response = await fetch('http://localhost:3000/api/profile/profile', {
+        const response = await fetch(`${API_URL}/api/profile/profile`, {
             credentials: 'include'
         })
 
@@ -26,7 +27,7 @@ export default function useProfile() {
     const profileUser = profile?.user;
 
     const updateProfile = async (data) => {
-        const response = await fetch('http://localhost:3000/api/profile/profile-update', {
+        const response = await fetch(`${API_URL}/api/profile/profile-update`, {
             method: "PATCH",
             credentials: "include",
             headers: {

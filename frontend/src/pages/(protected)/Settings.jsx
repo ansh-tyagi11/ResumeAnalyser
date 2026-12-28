@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../../context/AuthProvider';
 import { readServerResponse, showError, showSuccess } from '../../utils/notifications';
+import { API_URL } from '../../utils/api';
 
 const fieldBase = 'w-full h-11 rounded-lg border border-[#C6C5D5]/40 bg-[#F2F3FF]/50 px-4 text-[15px] leading-5 outline-none focus:outline-none focus:ring-0 focus:border-[#C6C5D5]/40 placeholder:text-[15px]'
 const labelBase = 'font-semibold text-[14px] leading-5 tracking-[0.2px] text-[#131B2E]'
@@ -34,7 +35,7 @@ const Settings = () => {
 
     const onSubmit = async ({ currentPassword, newPassword, confirmNewPassword }) => {
         try {
-            const response = await fetch('http://localhost:3000/api/auth/change-password', {
+            const response = await fetch(`${API_URL}/api/auth/change-password`, {
                 method: 'PATCH',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },

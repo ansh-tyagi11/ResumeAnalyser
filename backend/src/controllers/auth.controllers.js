@@ -1,6 +1,6 @@
-import { signUpSchema, loginSchema, changePasswordSchema } from "../validations/auth.validation.js";
+import { signUpSchema, loginSchema, changePasswordSchema, emailSchema, resetPasswordSchema } from "../validations/auth.validation.js";
 import { formatValidationErrors } from "../utils/format.js";
-import { createUser, authenticateUser, changeUserPassword } from "../services/auth.services.js";
+import { createUser, authenticateUser, changeUserPassword, requestPasswordReset, resetUserPassword } from "../services/auth.services.js";
 import { jwttoken } from "../utils/jwt.js";
 import { cookie } from "../utils/cookies.js";
 
@@ -125,6 +125,32 @@ export const changePassword = async (req, res, next) => {
         if (error.message === 'User not found') {
             return res.status(404).json({ message: error.message });
         }
+        return next(error);
+    }
+};
+
+export const forgotPassword = async (req, res, next) => {
+    const parsed = emailSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: formatValidationErrors(parsed.error) });
+    try {
+        await requestPasswordReset(parsed.data.email);
+        return res.status(200).json({ message: 'If an account exists for that email, a reset link has been sent.' });
+    } catch (error) {
+        if (error.message === 'Password reset email is not configured') {
+            return res.status(503).json({ error: 'Password reset is temporarily unavailable.' });
+        }
+        return next(error);
+    }
+};
+
+export const resetPassword = async (req, res, next) => {
+    const parsed = resetPasswordSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: formatValidationErrors(parsed.error) });
+    try {
+        await resetUserPassword(parsed.data);
+        return res.status(200).json({ message: 'Password reset successfully. You can now log in.' });
+    } catch (error) {
+        if (error.message === 'Reset link is invalid or expired') return res.status(400).json({ error: error.message });
         return next(error);
     }
 };
