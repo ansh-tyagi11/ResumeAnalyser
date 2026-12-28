@@ -5,5 +5,9 @@ import { fileURLToPath } from 'node:url';
 const configDirectory = dirname(fileURLToPath(import.meta.url));
 const backendDirectory = resolve(configDirectory, '..', '..');
 
-// Resolve the backend .env relative to this file, regardless of the shell's cwd.
-dotenv.config({ path: resolve(backendDirectory, '.env') });
+// Load local environment variables only during development.
+if (!process.env.VERCEL) {
+    dotenv.config({
+        path: resolve(backendDirectory, '.env'),
+    });
+}
